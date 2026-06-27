@@ -57,6 +57,60 @@
   letter-spacing: -0.3px;
 }
 
+.map-list-panel {
+  width: 300px;
+  max-height: calc(100vh - 40px);
+  background: rgba(255,255,255,0.98);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+
+.map-list-header {
+  padding: 12px 14px;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(61,90,128,0.03), transparent);
+  display: flex;
+  flex-direction: column;
+}
+
+.map-list-title { font-weight: 800; font-size: 15px; }
+.map-list-subheader { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+
+.map-list-body { padding: 8px; max-height: calc(100vh - 120px); overflow: auto; }
+.map-list-empty { color: var(--text-2); padding: 12px; }
+.map-list-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: block;
+  margin-bottom: 6px;
+}
+.map-list-item:hover { background: var(--surface-2); }
+.map-list-item.active { background: var(--accent-light); border: 1px solid rgba(61,90,128,0.12); }
+.map-item-title { font-weight: 700; font-size: 13px; color: var(--text); }
+.map-item-meta { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.map-item-submeta { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+.map-item-rating { font-weight: 700; color: #FFB020; }
+.map-item-distance { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+
+/* Layout inside list item: left content and right compact column */
+.map-list-item-content { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.map-item-left { flex: 1 1 auto; min-width: 0; }
+.map-item-right { flex: 0 0 90px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 6px; white-space: nowrap; }
+
+/* Prevent title/meta wrapping and apply ellipsis when needed */
+.map-item-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-item-meta, .map-item-submeta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
 .logo-dot {
   width: 10px;
   height: 10px;

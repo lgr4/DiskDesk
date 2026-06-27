@@ -99,7 +99,7 @@ const OwnerDashboard = ({ coworking: initial, user, onBack, onLogout, onUpdate }
     <div className="owner-shell">
       <aside className="owner-nav">
         <div className="owner-nav-logo">
-          <span className="logo-dot" /><span className="logo-text">CoworkHub</span>
+          <span className="logo-dot" /><span className="logo-text">DiskDesk</span>
         </div>
         <nav className="owner-nav-links">
           <button className="owner-nav-link" onClick={onBack}>

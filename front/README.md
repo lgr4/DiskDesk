@@ -1,4 +1,4 @@
-# CoworkHub — Frontend
+# DiskDesk — Frontend
 
 Frontend React para reserva de espaços em coworkings, com modo usuário e modo proprietário.
 

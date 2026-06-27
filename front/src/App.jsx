@@ -56,7 +56,7 @@ function UserApp({ user, onLogout }) {
       <header className="topbar">
         <div className="topbar-logo">
           <span className="logo-dot" />
-          <span className="logo-text">CoworkHub</span>
+          <span className="logo-text">DiskDesk</span>
         </div>
         <div className="topbar-right">
           <div className="topbar-status">
@@ -84,6 +84,7 @@ function UserApp({ user, onLogout }) {
             const fresh = getAllCoworkings().find((c) => c.id === cw.id) || cw;
             setSelected(fresh);
           }}
+          sidebarOpen={!!selected}
         />
       </div>
 

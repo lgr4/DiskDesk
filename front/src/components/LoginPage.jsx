@@ -32,7 +32,7 @@ const LoginPage = ({ onLogin, authenticate }) => {
       <div className="login-left">
         <div className="login-brand">
           <span className="logo-dot-lg" />
-          <span className="login-brand-name">CoworkHub</span>
+          <span className="login-brand-name">DiskDesk</span>
         </div>
         <div className="login-tagline">
           <h1>O espaço certo,<br />na hora certa.</h1>

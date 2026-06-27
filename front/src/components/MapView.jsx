@@ -1,10 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 // We load Leaflet from CDN to avoid build complexity
-const MapView = ({ coworkings, selectedId, onSelectCoworking }) => {
+const MapView = ({ coworkings, selectedId, onSelectCoworking, sidebarOpen }) => {
   const mapRef = useRef(null);
   const leafletMapRef = useRef(null);
   const markersRef = useRef({});
+  const [visibleCoworkings, setVisibleCoworkings] = useState([]);
+  const [userLocation, setUserLocation] = useState(null);
+  const userMarkerRef = useRef(null);
 
   useEffect(() => {
     if (leafletMapRef.current) return;
@@ -31,9 +34,12 @@ const MapView = ({ coworkings, selectedId, onSelectCoworking }) => {
       navigator.geolocation.getCurrentPosition(
         (position) => {
           const { latitude, longitude } = position.coords;
+          setUserLocation([latitude, longitude]);
           map.flyTo([latitude, longitude], 17, { duration: 3 });
 
-          L.circleMarker([latitude, longitude], {
+          // adiciona/atualiza o marcador de usuário
+          if (userMarkerRef.current) map.removeLayer(userMarkerRef.current);
+          userMarkerRef.current = L.circleMarker([latitude, longitude], {
             color: '#3B82F6',
             fillColor: '#3B82F6',
             fillOpacity: 0.5,
@@ -57,6 +63,8 @@ const MapView = ({ coworkings, selectedId, onSelectCoworking }) => {
     // Função que avalia o que está na tela e atualiza os pinos
     const updateVisibleMarkers = () => {
       const bounds = map.getBounds(); // Pega os limites visíveis do mapa na tela
+
+      const visible = [];
 
       coworkings.forEach((cw) => {
         const isVisible = bounds.contains([cw.lat, cw.lng]);
@@ -94,8 +102,25 @@ const MapView = ({ coworkings, selectedId, onSelectCoworking }) => {
           map.removeLayer(existingMarker);
           delete markersRef.current[cw.id];
         }
+
+        if (isVisible) {
+          // calcula distância em metros se tivermos localização do usuário
+          let distanceMeters = null;
+          try {
+            if (userLocation && L && L.latLng) {
+              distanceMeters = L.latLng(userLocation).distanceTo(L.latLng(cw.lat, cw.lng));
+            }
+          } catch (e) {
+            distanceMeters = null;
+          }
+
+          visible.push({ ...cw, distanceMeters });
+        }
       });
-      
+
+      // Atualiza a lista visível no painel lateral do mapa
+      setVisibleCoworkings(visible);
+
       // (Opcional) Reaplica a classe "active" no pino selecionado, se ele estiver visível
       if (selectedId && markersRef.current[selectedId]) {
         const el = markersRef.current[selectedId].getElement();
@@ -106,14 +131,18 @@ const MapView = ({ coworkings, selectedId, onSelectCoworking }) => {
     // Executa a primeira vez para desenhar os que já começam na tela
     updateVisibleMarkers();
 
-    // Escuta toda vez que o usuário terminar de mover ou dar zoom no mapa
+    // Escuta toda vez que o usuário terminar de mover, dar zoom ou quando o mapa for redimensionado
     map.on("moveend", updateVisibleMarkers);
+    map.on("zoomend", updateVisibleMarkers);
+    map.on("resize", updateVisibleMarkers);
 
     // Limpa o evento de escuta se o componente for desmontado ou a lista atualizar
     return () => {
       map.off("moveend", updateVisibleMarkers);
+      map.off("zoomend", updateVisibleMarkers);
+      map.off("resize", updateVisibleMarkers);
     };
-  }, [coworkings, selectedId, onSelectCoworking]);
+  }, [coworkings, selectedId, onSelectCoworking, userLocation]);
 
   // Update active pin styling
   useEffect(() => {
@@ -127,7 +156,67 @@ const MapView = ({ coworkings, selectedId, onSelectCoworking }) => {
     });
   }, [selectedId]);
 
-  return <div ref={mapRef} id="map-container" style={{ width: "100%", height: "100%" }} />;
+  const formatDistance = (m) => {
+    if (!m && m !== 0) return "--";
+    if (m < 1000) return `${Math.round(m)} m`;
+    return `${(m/1000).toFixed(1)} km`;
+  };
+
+  return (
+    <div style={{ width: "100%", height: "100%", position: "relative" }}>
+      <div ref={mapRef} id="map-container" style={{ width: "100%", height: "100%" }} />
+
+      {(() => {
+        // calcula deslocamento quando a sidebar está aberta, lendo a variável CSS --sidebar-w
+        let leftOffset = 12;
+        try {
+          if (sidebarOpen) {
+            const val = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-w') || '0px';
+            const px = parseInt(val.replace('px','')) || 0;
+            leftOffset += px;
+          }
+        } catch (e) {
+          // falha silenciosa: usa 12px
+        }
+
+        return (
+          <div className="map-list-panel" style={{ position: "absolute", left: leftOffset, top: 12, zIndex: 1200 }}>
+            <div className="map-list-header">
+              <div className="map-list-title">Espaços nesta área</div>
+              <div className="map-list-subheader">{visibleCoworkings.length} de {coworkings.length} espaços visíveis</div>
+            </div>
+            <div className="map-list-body">
+              {visibleCoworkings.length === 0 ? (
+                <div className="map-list-empty">Nenhum espaço visível</div>
+              ) : (
+                visibleCoworkings.map((cw) => (
+                  <button key={cw.id} className={`map-list-item ${cw.id === selectedId ? "active" : ""}`} onClick={() => {
+                    onSelectCoworking(cw);
+                    // centraliza o mapa no local escolhido, se possível
+                    const map = leafletMapRef.current;
+                    if (map) map.flyTo([cw.lat, cw.lng], Math.max(map.getZoom(), 16));
+                  }}>
+                    <div className="map-list-item-content">
+                      <div className="map-item-left">
+                        <div className="map-item-title">{cw.name}</div>
+                        <div className="map-item-meta">{cw.neighborhood} · {cw.address.split(' - ')[0]}</div>
+                        <div className="map-item-submeta">R$ {cw.pricePerHour}/hora · {cw.amenities.slice(0,2).join(' · ')}</div>
+                      </div>
+                      <div className="map-item-right">
+                        <div className="map-item-rating">★ {cw.rating.toFixed(1)}</div>
+                        <div className="map-item-distance">{formatDistance(cw.distanceMeters)}</div>
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        );
+      })()}
+      
+    </div>
+  );
 };
 
 export default MapView;
